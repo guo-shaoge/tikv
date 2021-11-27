@@ -1017,7 +1017,7 @@ pub fn repeat(input: BytesRef, cnt: &Int, writer: BytesWriter) -> Result<BytesGu
 #[rpn_fn(writer)]
 #[inline]
 pub fn substring_2_args_utf8(input: BytesRef, pos: &Int, writer: BytesWriter) -> Result<BytesGuard> {
-    substring_utf8(input, *pos, input.len() as Int, writer)
+    substring_utf8(input, *pos, input.chars().count() as Int, writer)
 }
 
 #[rpn_fn(writer)]
@@ -1039,10 +1039,11 @@ fn substring_utf8(input: BytesRef, pos: Int, len: Int, writer: BytesWriter) -> R
         return Ok(writer.write_ref(Some(b"")));
     }
 
+    let char_len = input.chars().count();
     let start = if positive_search {
-        (pos - 1).min(input.len())
+        (pos - 1).min(char_len)
     } else {
-        input.len().checked_sub(pos).unwrap_or_else(|| input.len())
+        char_len.checked_sub(pos).unwrap_or_else(|| char_len)
     };
     let input = str::from_utf8(input)?;
     Ok(writer.write(Some(input.chars().skip(start).take(len).collect::<String>().into_bytes())))
@@ -4294,6 +4295,92 @@ mod tests {
     }
 
     #[test]
+    fn test_substring_2_args_utf8() {
+        let cases = vec![
+            (
+                Some("中文a测试bb".as_bytes().to_vec()),
+                Some(1),
+                Some("中文a测试bb".as_bytes().to_vec()),
+            ),
+            (
+                Some("中文a测试".as_bytes().to_vec()),
+                Some(-3),
+                Some("a测试".as_bytes().to_vec()),
+            ),
+            (
+                Some("\x61\x76\x5e\x38\x2f\x35".as_bytes().to_vec()),
+                Some(-1),
+                Some("\x35".as_bytes().to_vec()),
+            ),
+            (
+                Some("\x61\x76\x5e\x38\x2f\x35".as_bytes().to_vec()),
+                Some(2),
+                Some("\x76\x5e\x38\x2f\x35".as_bytes().to_vec()),
+            ),
+            (
+                Some("Quadratically".as_bytes().to_vec()),
+                Some(5),
+                Some("ratically".as_bytes().to_vec()),
+            ),
+            (
+                Some("Sakila".as_bytes().to_vec()),
+                Some(1),
+                Some("Sakila".as_bytes().to_vec()),
+            ),
+            (
+                Some("Sakila".as_bytes().to_vec()),
+                Some(-3),
+                Some("ila".as_bytes().to_vec()),
+            ),
+            (
+                Some("Sakila".as_bytes().to_vec()),
+                Some(0),
+                Some("".as_bytes().to_vec()),
+            ),
+            (
+                Some("Sakila".as_bytes().to_vec()),
+                Some(100),
+                Some("".as_bytes().to_vec()),
+            ),
+            (
+                Some("Sakila".as_bytes().to_vec()),
+                Some(-100),
+                Some("".as_bytes().to_vec()),
+            ),
+            (
+                Some("Sakila".as_bytes().to_vec()),
+                Some(i64::max_value()),
+                Some("".as_bytes().to_vec()),
+            ),
+            (
+                Some("Sakila".as_bytes().to_vec()),
+                Some(i64::min_value()),
+                Some("".as_bytes().to_vec()),
+            ),
+            (
+                Some("".as_bytes().to_vec()),
+                Some(1),
+                Some("".as_bytes().to_vec()),
+            ),
+            (
+                Some("".as_bytes().to_vec()),
+                Some(-1),
+                Some("".as_bytes().to_vec()),
+            ),
+        ];
+
+        let mut i = 1;
+        for (str, pos, exp) in cases {
+            i = i + 1;
+            let output = RpnFnScalarEvaluator::new()
+                .push_param(str)
+                .push_param(pos)
+                .evaluate(ScalarFuncSig::Substring2ArgsUtf8)
+                .unwrap();
+            assert_eq!(output, exp);
+        }
+    }
+    #[test]
     fn test_substring_3_args_utf8() {
         let cases = vec![
             (
@@ -4342,19 +4429,19 @@ mod tests {
                 Some("中文a测a试".as_bytes().to_vec()),
                 Some(4),
                 Some(3),
-                Some("文".as_bytes().to_vec()),
+                Some("测a试".as_bytes().to_vec()),
             ),
             (
                 Some("中文a测a试".as_bytes().to_vec()),
                 Some(4),
                 Some(4),
-                Some("文a".as_bytes().to_vec()),
+                Some("测a试".as_bytes().to_vec()),
             ),
             (
                 Some("中文a测a试".as_bytes().to_vec()),
                 Some(-3),
                 Some(3),
-                Some("试".as_bytes().to_vec()),
+                Some("测a试".as_bytes().to_vec()),
             ),
             (
                 Some("".as_bytes().to_vec()),
@@ -4369,7 +4456,7 @@ mod tests {
                 .push_param(str)
                 .push_param(pos)
                 .push_param(len)
-                .evaluate(ScalarFuncSig::Substring3ArgsUTF8)
+                .evaluate(ScalarFuncSig::Substring3ArgsUtf8)
                 .unwrap();
             assert_eq!(output, exp);
         }
