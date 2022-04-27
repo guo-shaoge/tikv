@@ -243,8 +243,13 @@ pub unsafe fn run_proxy(
                 );
             })
         });
+    const DEFAULT_ENGINE_LABEL_KEY: &str = "engine";
+    config.server.labels.insert(
+        DEFAULT_ENGINE_LABEL_KEY.to_owned(),
+        String::from(matches.value_of("engine-label").unwrap()),
+    );
 
-    check_engine_label(&matches);
+    // check_engine_label(&matches);
     overwrite_config_with_cmd_args(&mut config, &matches);
     config.logger_compatible_adjust();
 
@@ -297,13 +302,13 @@ pub unsafe fn run_proxy(
     }
 }
 
-fn check_engine_label(matches: &clap::ArgMatches<'_>) {
-    let engine_label = matches.value_of("engine-label").unwrap();
-    let expect_engine_label = option_env!("ENGINE_LABEL_VALUE").unwrap();
-    if engine_label != expect_engine_label {
-        panic!(
-            "`engine-label` is `{}`, expect `{}`",
-            engine_label, expect_engine_label
-        );
-    }
-}
+// fn check_engine_label(matches: &clap::ArgMatches<'_>) {
+//     let engine_label = matches.value_of("engine-label").unwrap();
+//     let expect_engine_label = option_env!("ENGINE_LABEL_VALUE").unwrap();
+//     if engine_label != expect_engine_label {
+//         panic!(
+//             "`engine-label` is `{}`, expect `{}`",
+//             engine_label, expect_engine_label
+//         );
+//     }
+// }

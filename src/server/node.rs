@@ -149,11 +149,18 @@ where
         store.set_start_timestamp(chrono::Local::now().timestamp());
 
         let mut labels = Vec::new();
+        let mut has_engine_label = false;
         for (k, v) in &cfg.labels {
             let mut label = metapb::StoreLabel::default();
+            if k == "engine" {
+                has_engine_label = true;
+            }
             label.set_key(k.to_owned());
             label.set_value(v.to_owned());
             labels.push(label);
+        }
+        if !has_engine_label {
+            panic!("no engine label found");
         }
         store.set_labels(labels.into());
 
