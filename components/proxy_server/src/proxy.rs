@@ -244,7 +244,6 @@ pub unsafe fn run_proxy(
             })
         });
 
-    check_engine_label(&matches);
     overwrite_config_with_cmd_args(&mut config, &matches);
     config.logger_compatible_adjust();
 
@@ -294,16 +293,5 @@ pub unsafe fn run_proxy(
         crate::run::run_tikv_only_decryption(config, proxy_config, engine_store_server_helper);
     } else {
         crate::run::run_tikv_proxy(config, proxy_config, engine_store_server_helper);
-    }
-}
-
-fn check_engine_label(matches: &clap::ArgMatches<'_>) {
-    let engine_label = matches.value_of("engine-label").unwrap();
-    let expect_engine_label = option_env!("ENGINE_LABEL_VALUE").unwrap();
-    if engine_label != expect_engine_label {
-        panic!(
-            "`engine-label` is `{}`, expect `{}`",
-            engine_label, expect_engine_label
-        );
     }
 }
